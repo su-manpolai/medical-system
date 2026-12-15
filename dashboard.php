@@ -1,0 +1,21 @@
+<?php
+require_once __DIR__.'/config/database.php'; require_once __DIR__.'/config/app.php'; require_login();
+$pid=$_SESSION['patient_id'];
+$stmt=$pdo->prepare("SELECT COUNT(*) FROM appointments WHERE patient_id=?");$stmt->execute([$pid]);$total=(int)$stmt->fetchColumn();
+$stmt=$pdo->prepare("SELECT COUNT(*) FROM appointments WHERE patient_id=? AND status IN ('Pending','Confirmed') AND appointment_date>=CURDATE()");$stmt->execute([$pid]);$upcoming=(int)$stmt->fetchColumn();
+$stmt=$pdo->query("SELECT COUNT(*) FROM rooms r WHERE r.is_active=1 AND NOT EXISTS(SELECT 1 FROM admissions a WHERE a.room_id=r.id AND a.status='Admitted')");$beds=(int)$stmt->fetchColumn();
+$stmt=$pdo->prepare("SELECT a.*,d.full_name AS doctor_name,d.specialty FROM appointments a JOIN doctors d ON d.id=a.doctor_id WHERE a.patient_id=? ORDER BY a.appointment_date DESC,a.time_slot DESC LIMIT 5");$stmt->execute([$pid]);$recent=$stmt->fetchAll();
+$page_title='Dashboard';$active_page='dashboard';include __DIR__.'/includes/header.php';
+?>
+<div class="container py-4"><div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"><div><div class="section-kicker">Patient dashboard</div><h1 class="fw-bold mb-1">Hello, <?= e($_SESSION['patient_name']) ?> 👋</h1><p class="text-secondary mb-0">Here is your healthcare overview.</p></div><a class="btn btn-primary rounded-pill px-4" href="<?= BASE_URL ?>/doctors.php"><i class="bi bi-plus-lg me-1"></i> Book appointment</a></div>
+<div class="row g-3 mb-4">
+ <div class="col-md-4"><div class="stat-card"><div class="d-flex justify-content-between"><span class="text-secondary">Total appointments</span><i class="bi bi-calendar2-week text-info fs-4"></i></div><div class="stat-number"><?= $total ?></div><span class="small text-secondary">All your bookings</span></div></div>
+ <div class="col-md-4"><div class="stat-card"><div class="d-flex justify-content-between"><span class="text-secondary">Upcoming visits</span><i class="bi bi-clock-history text-success fs-4"></i></div><div class="stat-number"><?= $upcoming ?></div><span class="small text-secondary">Pending or confirmed</span></div></div>
+ <div class="col-md-4"><div class="stat-card"><div class="d-flex justify-content-between"><span class="text-secondary">Beds currently free</span><i class="bi bi-hospital text-primary fs-4"></i></div><div class="stat-number"><?= $beds ?></div><span class="small text-secondary">Based on current admission records</span></div></div>
+</div>
+<div class="row g-4"><div class="col-lg-8"><div class="card p-4"><div class="d-flex justify-content-between align-items-center mb-3"><h5 class="fw-bold mb-0">Recent appointments</h5><a href="<?= BASE_URL ?>/my-appointments.php">View all</a></div>
+<?php if(!$recent): ?><div class="empty-state"><i class="bi bi-calendar-plus fs-1 text-secondary"></i><h5 class="mt-3">No appointments yet</h5><p class="text-secondary">Find a doctor and book your first visit.</p><a class="btn btn-primary rounded-pill" href="<?= BASE_URL ?>/doctors.php">Find a doctor</a></div>
+<?php else: ?><div class="table-responsive"><table class="table"><thead><tr><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th></tr></thead><tbody><?php foreach($recent as $a): ?><tr><td><strong><?= e($a['doctor_name']) ?></strong><div class="small text-secondary"><?= e($a['specialty']) ?></div></td><td><?= e(date('d M Y',strtotime($a['appointment_date']))) ?></td><td><?= e($a['time_slot']) ?></td><td><span class="status status-<?= strtolower(e($a['status'])) ?>"><?= e($a['status']) ?></span></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
+</div></div><div class="col-lg-4"><div class="card p-4 mb-3"><div class="icon-tile mb-3"><i class="bi bi-person-vcard"></i></div><h5 class="fw-bold">Find a specialist</h5><p class="text-secondary">Browse doctors by specialty and consultation fee.</p><a href="<?= BASE_URL ?>/doctors.php" class="btn btn-soft rounded-pill">View doctors</a></div><div class="card p-4"><div class="icon-tile mb-3"><i class="bi bi-door-open"></i></div><h5 class="fw-bold">Room & bed status</h5><p class="text-secondary">Check room categories and current bed availability.</p><a href="<?= BASE_URL ?>/rooms.php" class="btn btn-soft rounded-pill">Check availability</a></div></div></div>
+</div>
+<?php include __DIR__.'/includes/footer.php'; ?>
