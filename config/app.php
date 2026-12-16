@@ -1,19 +1,26 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
+
+function is_logged_in(): bool {
+    return isset($_SESSION['patient_id']);
+}if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-define('BASE_URL', '/medical-system');
+
+if ($_SERVER['HTTP_HOST'] === 'localhost') {
+    define('BASE_URL', '/medical-management-system');
+} else {
+    define('BASE_URL', '');
+}
 
 function e($value): string {
     return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
+
 function redirect(string $path): void {
     header('Location: ' . BASE_URL . $path);
     exit;
 }
-function is_logged_in(): bool {
-    return isset($_SESSION['patient_id']);
-}
+
 function require_login(): void {
     if (!is_logged_in()) {
         set_flash('Please log in to continue.', 'warning');
